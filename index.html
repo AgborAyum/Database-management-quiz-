@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Database Systems — Exam Practice</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=Lora:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #161d2e;
+    --border: #1e2d4a;
+    --gold: #f0b429;
+    --gold-light: #fcd34d;
+    --gold-dim: rgba(240,180,41,0.15);
+    --teal: #2dd4bf;
+    --red: #f87171;
+    --green: #4ade80;
+    --text: #e8eaf2;
+    --text-muted: #8892a4;
+    --radius: 16px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Lora', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── CANVAS BACKGROUND ── */
+  #starCanvas {
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    pointer-events:none; z-index:0; opacity:0.5;
+  }
+
+  /* ── WRAPPER ── */
+  .wrapper {
+    position: relative; z-index:1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    padding: 48px 0 40px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: var(--gold-dim);
+    border: 1px solid rgba(240,180,41,0.3);
+    padding: 6px 18px;
+    border-radius: 999px;
+    margin-bottom: 20px;
+  }
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.1;
+    letter-spacing: -0.5px;
+  }
+  h1 span { color: var(--gold); }
+  .subtitle {
+    margin-top: 14px;
+    color: var(--text-muted);
+    font-size: 1rem;
+    font-style: italic;
+  }
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-top: 28px;
+    flex-wrap: wrap;
+  }
+  .stat-item {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .stat-num {
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: var(--gold);
+    display: block;
+  }
+  .stat-lbl {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* ── PROGRESS ── */
+  .progress-section {
+    margin-bottom: 32px;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .progress-meta .current-q { color: var(--gold); font-weight:600; font-size:14px; }
+  .progress-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold) 0%, var(--gold-light) 100%);
+    border-radius: 999px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 0 12px rgba(240,180,41,0.5);
+    width: 0%;
+  }
+  .score-live {
+    display: flex;
+    gap: 24px;
+    margin-top: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .score-live span { color: var(--text-muted); }
+  .score-live .sc { color: var(--green); font-weight:600; }
+  .score-live .wrong { color: var(--red); }
+
+  /* ── SECTION DIVIDER ── */
+  .section-header {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--gold);
+    border-left: 4px solid var(--gold);
+    padding-left: 16px;
+    margin-bottom: 28px;
+    margin-top: 8px;
+  }
+
+  /* ── QUESTION CARD ── */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    margin-bottom: 0;
+    animation: fadeSlideIn 0.4s ease;
+    display: none;
+  }
+  .question-card.active { display: block; }
+  @keyframes fadeSlideIn {
+    from { opacity:0; transform: translateY(20px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  .q-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .q-text {
+    font-size: 1.1rem;
+    line-height: 1.65;
+    color: #fff;
+    font-weight: 500;
+    margin-bottom: 28px;
+  }
+
+  /* MCQ OPTIONS */
+  .options-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  .option-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .option-item:hover:not(.disabled) {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+    transform: translateX(4px);
+  }
+  .option-item.disabled { cursor: default; pointer-events: none; }
+  .option-item input[type=checkbox] { display: none; }
+  .option-letter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold);
+    background: var(--gold-dim);
+    border: 1px solid rgba(240,180,41,0.3);
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    display: flex; align-items:center; justify-content:center;
+    flex-shrink: 0;
+  }
+  .option-text { font-size: 0.95rem; line-height: 1.5; }
+
+  /* STRUCTURAL ANSWER */
+  .structural-area {
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .structural-area textarea {
+    width: 100%;
+    min-height: 130px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    color: var(--text);
+    font-family: 'Lora', serif;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .structural-area textarea:focus { border-color: var(--gold); }
+  .structural-area textarea::placeholder { color: var(--text-muted); font-style: italic; }
+
+  .submit-btn {
+    align-self: flex-end;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: var(--gold);
+    color: #0a0e1a;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .submit-btn:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(240,180,41,0.3); }
+  .submit-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+  /* ── POPUP OVERLAY ── */
+  .overlay {
+    position: fixed; inset:0;
+    background: rgba(5,8,16,0.85);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: flex; align-items:center; justify-content:center;
+    padding: 24px;
+    opacity: 0; pointer-events:none;
+    transition: opacity 0.3s;
+  }
+  .overlay.show { opacity:1; pointer-events:all; }
+
+  .popup {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 40px 36px;
+    max-width: 560px;
+    width: 100%;
+    border: 2px solid var(--border);
+    transform: scale(0.9);
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .overlay.show .popup { transform: scale(1); }
+
+  .popup::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:4px;
+  }
+  .popup.correct::before { background: linear-gradient(90deg, var(--green), var(--teal)); }
+  .popup.incorrect::before { background: linear-gradient(90deg, var(--red), #fb923c); }
+  .popup.info::before { background: linear-gradient(90deg, var(--gold), var(--gold-light)); }
+
+  .popup-icon {
+    font-size: 3rem;
+    text-align: center;
+    margin-bottom: 16px;
+    animation: bounceIn 0.5s ease;
+  }
+  @keyframes bounceIn {
+    0%{transform:scale(0)} 70%{transform:scale(1.2)} 100%{transform:scale(1)}
+  }
+
+  .popup-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .popup.correct .popup-title { color: var(--green); }
+  .popup.incorrect .popup-title { color: var(--red); }
+  .popup.info .popup-title { color: var(--gold); }
+
+  .popup-body {
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .popup-answer-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--text);
+    margin-bottom: 24px;
+    text-align: left;
+  }
+  .popup-answer-box strong { color: var(--gold); font-style: normal; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 1px; display:block; margin-bottom:6px; text-transform:uppercase; }
+
+  .self-assess-row { display:flex; gap:12px; justify-content:center; margin-bottom:20px; }
+  .sa-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 10px 24px;
+    border-radius: 10px;
+    border: 2px solid;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .sa-btn.got-it { border-color: var(--green); color: var(--green); background: transparent; }
+  .sa-btn.got-it:hover { background: rgba(74,222,128,0.1); }
+  .sa-btn.missed-it { border-color: var(--red); color: var(--red); background: transparent; }
+  .sa-btn.missed-it:hover { background: rgba(248,113,113,0.1); }
+
+  .next-btn-popup {
+    display: block;
+    width: 100%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    background: var(--gold);
+    color: #0a0e1a;
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: all 0.2s;
+  }
+  .next-btn-popup:hover { background: var(--gold-light); box-shadow: 0 6px 20px rgba(240,180,41,0.3); }
+
+  /* ── MOTIVATIONAL TOAST ── */
+  .toast-container {
+    position: fixed;
+    bottom: 32px; right: 24px;
+    z-index: 999;
+    display: flex; flex-direction: column; gap: 10px;
+    align-items: flex-end;
+  }
+  .toast {
+    background: var(--card);
+    border: 1px solid var(--gold);
+    border-left: 4px solid var(--gold);
+    border-radius: 12px;
+    padding: 14px 20px;
+    max-width: 320px;
+    font-size: 0.85rem;
+    font-style: italic;
+    color: var(--text);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    animation: toastIn 0.4s ease, toastOut 0.4s ease 4s forwards;
+    line-height: 1.5;
+  }
+  .toast .t-author {
+    font-style: normal;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--gold);
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+  @keyframes toastIn { from{opacity:0;transform:translateX(30px)} to{opacity:1;transform:translateX(0)} }
+  @keyframes toastOut { from{opacity:1;transform:translateX(0)} to{opacity:0;transform:translateX(30px)} }
+
+  /* ── FINAL SCORE SCREEN ── */
+  #finalScreen {
+    display: none;
+    text-align: center;
+    padding: 60px 20px;
+    animation: fadeSlideIn 0.6s ease;
+  }
+  .final-circle {
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    margin: 0 auto 36px;
+    display: flex; flex-direction:column; align-items:center; justify-content:center;
+    border: 6px solid var(--gold);
+    box-shadow: 0 0 40px rgba(240,180,41,0.3), inset 0 0 40px rgba(240,180,41,0.05);
+    position: relative;
+  }
+  .final-circle::before {
+    content:'';
+    position:absolute; inset:-12px;
+    border-radius:50%;
+    border: 2px dashed rgba(240,180,41,0.2);
+    animation: spin 20s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .final-pct {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem;
+    font-weight: 900;
+    color: var(--gold);
+    line-height:1;
+  }
+  .final-pct-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-top:4px;
+  }
+  .final-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-weight: 900;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+  .final-subtitle {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 1rem;
+    margin-bottom: 36px;
+  }
+  .final-breakdown {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 16px;
+    max-width: 500px;
+    margin: 0 auto 40px;
+  }
+  .bd-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 12px;
+  }
+  .bd-num { font-family:'Playfair Display',serif; font-size:2rem; font-weight:700; }
+  .bd-lbl { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted); margin-top:4px; }
+  .bd-item.correct .bd-num { color: var(--green); }
+  .bd-item.incorrect .bd-num { color: var(--red); }
+  .bd-item.total .bd-num { color: var(--gold); }
+
+  .restart-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: var(--gold);
+    color: #0a0e1a;
+    border: none;
+    padding: 16px 40px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: all 0.2s;
+    font-size: 14px;
+  }
+  .restart-btn:hover { background: var(--gold-light); transform: translateY(-3px); box-shadow: 0 10px 30px rgba(240,180,41,0.3); }
+
+  /* ── START SCREEN ── */
+  #startScreen {
+    text-align: center;
+    padding: 40px 0 60px;
+  }
+  .start-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 48px 40px;
+    margin-bottom: 32px;
+  }
+  .start-card p {
+    color: var(--text-muted);
+    line-height: 1.8;
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+  }
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 14px;
+    margin-bottom: 32px;
+    text-align: left;
+  }
+  .feature {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 0.87rem;
+    color: var(--text-muted);
+  }
+  .feature .fi { font-size: 1.2rem; margin-bottom:4px; display:block; }
+  .feature strong { color: var(--text); display:block; margin-bottom:2px; }
+  .start-go {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: var(--gold);
+    color: #0a0e1a;
+    border: none;
+    padding: 18px 52px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: all 0.25s;
+    box-shadow: 0 4px 20px rgba(240,180,41,0.25);
+  }
+  .start-go:hover { background: var(--gold-light); transform: translateY(-3px); box-shadow: 0 10px 35px rgba(240,180,41,0.35); }
+
+  /* ── NAVIGATION BUTTONS ── */
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 24px;
+    gap: 12px;
+  }
+  .nav-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 12px 28px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-btn:hover:not(:disabled) {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: var(--gold-dim);
+    transform: translateY(-2px);
+  }
+  .nav-btn:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .nav-btn.next-active {
+    background: var(--gold);
+    color: #0a0e1a;
+    border-color: var(--gold);
+    box-shadow: 0 4px 18px rgba(240,180,41,0.3);
+  }
+  .nav-btn.next-active:hover {
+    background: var(--gold-light);
+    border-color: var(--gold-light);
+    color: #0a0e1a;
+  }
+  .nav-center-info {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  /* Review-mode option colouring */
+  .option-item.review-correct {
+    border-color: var(--green) !important;
+    background: rgba(74,222,128,0.1) !important;
+  }
+  .option-item.review-wrong {
+    border-color: var(--red) !important;
+    background: rgba(248,113,113,0.1) !important;
+  }
+  .review-explanation {
+    margin-top: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--text-muted);
+  }
+  .review-explanation strong {
+    color: var(--gold);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 6px;
+  }
+  .review-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+  .review-badge.correct { background: rgba(74,222,128,0.12); color: var(--green); border: 1px solid rgba(74,222,128,0.3); }
+  .review-badge.wrong   { background: rgba(248,113,113,0.12); color: var(--red);   border: 1px solid rgba(248,113,113,0.3); }
+  .review-written {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--text-muted);
+    font-style: italic;
+    margin-bottom: 12px;
+    white-space: pre-wrap;
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius:3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+  @media(max-width:600px){
+    .features-grid{grid-template-columns:1fr;}
+    .question-card{padding:24px 18px;}
+    .popup{padding:28px 20px;}
+    .final-breakdown{grid-template-columns:repeat(3,1fr); gap:10px;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="starCanvas"></canvas>
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- POPUP OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="popup" id="popup">
+    <div class="popup-icon" id="popupIcon"></div>
+    <div class="popup-title" id="popupTitle"></div>
+    <div class="popup-body" id="popupBody"></div>
+    <div class="popup-answer-box" id="popupAnswerBox" style="display:none"></div>
+    <div class="self-assess-row" id="selfAssessRow" style="display:none">
+      <button class="sa-btn got-it" id="gotItBtn">✓ Got it right</button>
+      <button class="sa-btn missed-it" id="missedItBtn">✗ Got it wrong</button>
+    </div>
+    <button class="next-btn-popup" id="nextBtnPopup" style="display:none">Continue →</button>
+  </div>
+</div>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="badge">HUIB · Dept. of Computer Engineering</div>
+    <h1>Database Systems<br/><span>Exam Practice</span></h1>
+    <p class="subtitle">50 Multiple Choice · 50 Structural Questions</p>
+    <div class="stats-row">
+      <div class="stat-item"><span class="stat-num">100</span><span class="stat-lbl">Questions</span></div>
+      <div class="stat-item"><span class="stat-num">2</span><span class="stat-lbl">Sections</span></div>
+      <div class="stat-item"><span class="stat-num">A+</span><span class="stat-lbl">Goal</span></div>
+    </div>
+  </header>
+
+  <!-- START SCREEN -->
+  <div id="startScreen">
+    <div class="start-card">
+      <p>Welcome to your <strong style="color:var(--gold)">Database Systems</strong> interactive exam. This practice covers all major topics — from DBMS fundamentals and SQL commands to normalization, transactions, and ACID properties.</p>
+      <div class="features-grid">
+        <div class="feature"><span class="fi">⚡</span><strong>Instant Feedback</strong>Know right away if your answer is correct</div>
+        <div class="feature"><span class="fi">📊</span><strong>Live Progress</strong>Track every answer with a progress bar</div>
+        <div class="feature"><span class="fi">💬</span><strong>Full Explanations</strong>Learn why answers are right or wrong</div>
+        <div class="feature"><span class="fi">🏆</span><strong>Final Score</strong>See your total score at the end</div>
+      </div>
+      <button class="start-go" onclick="startQuiz()">Begin Exam →</button>
+    </div>
+  </div>
+
+  <!-- QUIZ AREA -->
+  <div id="quizArea" style="display:none">
+    <div class="progress-section">
+      <div class="progress-meta">
+        <span class="current-q" id="progressLabel">Question 1 of 100</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="score-live">
+        <span>✅ Correct: <b class="sc" id="liveScore">0</b></span>
+        <span>❌ Incorrect: <b class="wrong" id="liveWrong">0</b></span>
+      </div>
+    </div>
+
+    <!-- SECTION A -->
+    <div id="sectionAHeader" class="section-header" style="display:none">Section A — Multiple Choice</div>
+    <!-- SECTION B -->
+    <div id="sectionBHeader" class="section-header" style="display:none">Section B — Structural Questions</div>
+
+    <div id="questionContainer"></div>
+
+    <!-- NAVIGATION -->
+    <div class="nav-row" id="navRow" style="display:none">
+      <button class="nav-btn" id="prevBtn" onclick="goBack()" disabled>← Previous</button>
+      <span class="nav-center-info" id="navInfo"></span>
+      <button class="nav-btn" id="nextBtn" onclick="goNext()" disabled>Next →</button>
+    </div>
+
+  <!-- FINAL SCREEN -->
+  <div id="finalScreen">
+    <div class="final-circle">
+      <div class="final-pct" id="finalPct">0%</div>
+      <div class="final-pct-label">Score</div>
+    </div>
+    <div class="final-title" id="finalTitle">Well Done!</div>
+    <div class="final-subtitle" id="finalSubtitle">Your result for this exam</div>
+    <div class="final-breakdown">
+      <div class="bd-item correct"><div class="bd-num" id="bdCorrect">0</div><div class="bd-lbl">Correct</div></div>
+      <div class="bd-item incorrect"><div class="bd-num" id="bdWrong">0</div><div class="bd-lbl">Incorrect</div></div>
+      <div class="bd-item total"><div class="bd-num">100</div><div class="bd-lbl">Total</div></div>
+    </div>
+    <button class="restart-btn" onclick="restartQuiz()">↺ Restart Quiz</button>
+  </div>
+
+</div><!-- /wrapper -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STAR CANVAS
+// ═══════════════════════════════════════════════════════════
+(function(){
+  const c=document.getElementById('starCanvas');
+  const ctx=c.getContext('2d');
+  let W,H,stars=[];
+  function resize(){W=c.width=innerWidth;H=c.height=innerHeight;}
+  function init(){
+    stars=[];
+    for(let i=0;i<120;i++) stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+.3,a:Math.random(),da:.002+Math.random()*.003});
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    stars.forEach(s=>{
+      s.a+=s.da; if(s.a>1||s.a<0) s.da*=-1;
+      ctx.globalAlpha=s.a*.6;
+      ctx.fillStyle='#f0b429';
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',()=>{resize();init();});
+  resize();init();draw();
+})();
+
+// ═══════════════════════════════════════════════════════════
+// MOTIVATIONAL QUOTES
+// ═══════════════════════════════════════════════════════════
+const quotes=[
+  {q:"The beautiful thing about learning is that no one can take it away from you.", a:"B.B. King"},
+  {q:"Education is the most powerful weapon which you can use to change the world.", a:"Nelson Mandela"},
+  {q:"An investment in knowledge pays the best interest.", a:"Benjamin Franklin"},
+  {q:"The expert in anything was once a beginner.", a:"Helen Hayes"},
+  {q:"Success is not final, failure is not fatal: it is the courage to continue that counts.", a:"Winston Churchill"},
+  {q:"Believe you can and you're halfway there.", a:"Theodore Roosevelt"},
+  {q:"The secret of getting ahead is getting started.", a:"Mark Twain"},
+  {q:"It does not matter how slowly you go as long as you do not stop.", a:"Confucius"},
+  {q:"Knowledge is power.", a:"Francis Bacon"},
+  {q:"Hard work beats talent when talent doesn't work hard.", a:"Tim Notke"},
+  {q:"You don't have to be great to start, but you have to start to be great.", a:"Zig Ziglar"},
+  {q:"Perseverance is not a long race; it is many short races one after the other.", a:"Walter Elliot"},
+  {q:"Success is the sum of small efforts repeated day in and day out.", a:"Robert Collier"},
+  {q:"Great things never come from comfort zones.", a:"Roy T. Bennett"},
+  {q:"Push yourself, because no one else is going to do it for you.", a:"Anonymous"},
+];
+
+function showToast(){
+  const q=quotes[Math.floor(Math.random()*quotes.length)];
+  const tc=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`"${q.q}"<div class="t-author">— ${q.a}</div>`;
+  tc.appendChild(t);
+  setTimeout(()=>t.remove(),5000);
+}
+
+// ═══════════════════════════════════════════════════════════
+// QUESTION DATA
+// ═══════════════════════════════════════════════════════════
+const mcq=[
+  {q:"A database is best described as:",opts:["A collection of files only","An organized collection of related data","A programming language","A computer network"],ans:1,why:"A database is an organized collection of related data stored electronically for easy access and management."},
+  {q:"DBMS stands for:",opts:["Database Management System","Data Backup Management Software","Database Machine Service","Data Business Model System"],ans:0,why:"DBMS = Database Management System — software for creating, storing, retrieving, and managing data."},
+  {q:"Which of the following is a relational database?",opts:["Microsoft Word","MySQL","Paint","Excel chart"],ans:1,why:"MySQL is a relational database management system (RDBMS). The others are not databases."},
+  {q:"The main purpose of a DBMS is to:",opts:["Create images","Manage data efficiently","Edit videos","Play music"],ans:1,why:"A DBMS is specifically designed to manage data efficiently — storing, retrieving, and updating it."},
+  {q:"An entity in database design is:",opts:["A table column only","A real-world object or concept","A type of SQL command","A network cable"],ans:1,why:"An entity represents any real-world object, person, place, or concept that has data stored about it."},
+  {q:"A table in a relational database is also called a:",opts:["File","Relation","Folder","Key"],ans:1,why:"In relational database theory, a table is formally called a 'relation' — each table represents a relation."},
+  {q:"The primary key is used to:",opts:["Store duplicate values","Uniquely identify each record","Connect the internet","Encrypt files only"],ans:1,why:"A primary key uniquely identifies each row in a table — no two rows can share the same primary key value."},
+  {q:"A foreign key is used to:",opts:["Delete tables","Connect two tables","Sort rows","Rename columns"],ans:1,why:"A foreign key in one table references the primary key of another table, establishing a relationship between them."},
+  {q:"Which key can uniquely identify a row?",opts:["Candidate key","Primary key","Super key","All of the above"],ans:3,why:"All three — candidate key, primary key, and super key — can uniquely identify a row in a table."},
+  {q:"A weak entity:",opts:["Exists independently","Depends on another entity","Has no attributes","Cannot be stored in a database"],ans:1,why:"A weak entity cannot be uniquely identified by its own attributes alone — it depends on a strong (parent) entity."},
+  {q:"Which SQL command is used to create a table?",opts:["INSERT","UPDATE","CREATE","SELECT"],ans:2,why:"CREATE is a DDL command used to create new tables, databases, or other database objects."},
+  {q:"Which command is part of DML?",opts:["CREATE","DROP","INSERT","GRANT"],ans:2,why:"INSERT belongs to DML (Data Manipulation Language), used to add new rows of data into a table."},
+  {q:"Which SQL command retrieves data?",opts:["SELECT","ALTER","COMMIT","GRANT"],ans:0,why:"SELECT is the DQL command used to retrieve/query data from one or more tables."},
+  {q:"Which command is used to remove a table completely?",opts:["DELETE","DROP","UPDATE","TRUNCATE"],ans:1,why:"DROP removes the entire table structure and all its data permanently from the database."},
+  {q:"Which of the following is DDL?",opts:["SELECT","INSERT","ALTER","COMMIT"],ans:2,why:"ALTER is a DDL (Data Definition Language) command used to modify the structure of an existing table."},
+  {q:"Which of the following is TCL?",opts:["GRANT","COMMIT","UPDATE","CREATE"],ans:1,why:"COMMIT belongs to TCL (Transaction Control Language) — it saves all changes made in the current transaction."},
+  {q:"TCL is used to:",opts:["Design forms","Control transactions","Build websites","Create reports"],ans:1,why:"TCL (Transaction Control Language) manages database transactions using commands like COMMIT, ROLLBACK, and SAVEPOINT."},
+  {q:"Which command is used to give permissions?",opts:["REVOKE","GRANT","COMMIT","INSERT"],ans:1,why:"GRANT is a DCL command used to give users specific access privileges on database objects."},
+  {q:"Which SQL clause is used to filter records?",opts:["WHERE","GROUP BY","ORDER BY","HAVING"],ans:0,why:"The WHERE clause filters rows based on a specified condition before grouping or ordering results."},
+  {q:"Normalization is used to:",opts:["Increase redundancy","Reduce redundancy","Delete all data","Create backup only"],ans:1,why:"Normalization organizes data to reduce redundancy and improve data integrity across tables."},
+  {q:"1NF requires:",opts:["No primary key","Atomic values","Duplicate columns","No rows"],ans:1,why:"First Normal Form (1NF) requires that every column contains atomic (indivisible) values — no repeating groups."},
+  {q:"2NF removes:",opts:["Partial dependency","Multivalued dependency","Transitive dependency","Candidate keys"],ans:0,why:"Second Normal Form (2NF) removes partial dependency — every non-key attribute must depend on the entire primary key."},
+  {q:"3NF removes:",opts:["Partial dependency","Transitive dependency","Duplicate tables","Foreign keys"],ans:1,why:"Third Normal Form (3NF) removes transitive dependency — non-key attributes must depend only on the primary key."},
+  {q:"An ER diagram is used to:",opts:["Write programs","Model data visually","Print reports","Store passwords"],ans:1,why:"An ER (Entity-Relationship) diagram visually models the entities, attributes, and relationships in a database."},
+  {q:"In ER modeling, a relationship shows:",opts:["How entities are connected","How to code a program","How to delete records","How to compress data"],ans:0,why:"A relationship in ER modeling defines how two or more entities are associated with each other."},
+  {q:"A one-to-many relationship means:",opts:["One record relates to one record only","One record relates to many records","Many records relate to many records","No records relate"],ans:1,why:"In a one-to-many relationship, a single record in one table can relate to multiple records in another table."},
+  {q:"A many-to-many relationship is usually resolved using:",opts:["A primary key","An associative entity","A view","An index"],ans:1,why:"A many-to-many relationship is resolved by creating an associative (junction) table between the two entities."},
+  {q:"Which tool is commonly used to design MySQL databases visually?",opts:["Microsoft Paint","MySQL Workbench","VLC","Notepad only"],ans:1,why:"MySQL Workbench is a professional GUI tool for designing, modeling, and administering MySQL databases."},
+  {q:"XAMPP contains:",opts:["Only PHP","Apache, MySQL, PHP, and Perl","Only SQL","Only Windows tools"],ans:1,why:"XAMPP is a cross-platform package bundling Apache (web server), MySQL, PHP, and Perl for local development."},
+  {q:"XAMPP is mainly used for:",opts:["Playing games","Local web development","Email marketing","Video editing"],ans:1,why:"XAMPP is used to create a local development environment to test web applications before deploying online."},
+  {q:"WAMP is mainly used on:",opts:["Linux","Windows","Mac only","Android"],ans:1,why:"WAMP (Windows, Apache, MySQL, PHP) is specifically designed to run on Windows operating systems."},
+  {q:"MAMP is mainly used on:",opts:["Mac","Windows","Linux","iPhone only"],ans:0,why:"MAMP (Mac, Apache, MySQL, PHP) is a software stack designed for Mac operating systems."},
+  {q:"LAMP stands for:",opts:["Linux, Apache, MySQL, PHP","Linux, Access, MariaDB, Python","Local, Apache, MySQL, Perl","Linux, Android, MySQL, PHP"],ans:0,why:"LAMP = Linux, Apache, MySQL, PHP — a popular open-source server stack used for web development."},
+  {q:"Which component is a web server?",opts:["Apache","MySQL","PHP","Excel"],ans:0,why:"Apache is a web server software that handles HTTP requests and serves web pages to clients."},
+  {q:"Which component is a database server?",opts:["Apache","MySQL","HTML","CSS"],ans:1,why:"MySQL is the database server component — it stores, manages, and retrieves data for web applications."},
+  {q:"A transaction must satisfy:",opts:["Speed only","ACID properties","HTML rules","File rules"],ans:1,why:"Every database transaction must satisfy ACID properties: Atomicity, Consistency, Isolation, and Durability."},
+  {q:"ACID stands for:",opts:["Atomicity, Consistency, Isolation, Durability","Access, Control, Integrity, Design","Atomicity, Coding, Indexing, Data","Application, Client, Internet, Database"],ans:0,why:"ACID = Atomicity, Consistency, Isolation, Durability — the four key properties of reliable database transactions."},
+  {q:"Durability means:",opts:["Data is temporary","Data remains saved after a crash","Data can't be queried","Data is duplicate"],ans:1,why:"Durability guarantees that once a transaction is committed, its changes persist permanently even after system failure."},
+  {q:"Indexing is used to:",opts:["Slow down searching","Speed up data retrieval","Delete tables","Create relationships only"],ans:1,why:"An index creates a data structure that allows the database engine to find rows much faster without scanning every record."},
+  {q:"A view is:",opts:["A physical table","A virtual table","A backup file","A stored program only"],ans:1,why:"A view is a virtual table created by a stored SQL query — it does not physically store data itself."},
+  {q:"Backup is used to:",opts:["Lose data","Restore data after failure","Compress SQL","Encrypt columns only"],ans:1,why:"Database backups create copies of data so it can be restored in case of system failure, corruption, or loss."},
+  {q:"A database schema is:",opts:["A set of rules for music","The logical structure of a database","A password file","A network device"],ans:1,why:"A database schema defines the logical structure — tables, fields, data types, and relationships — of the database."},
+  {q:"SQL is mainly used for:",opts:["Database management","Image editing","Video streaming","File compression"],ans:0,why:"SQL (Structured Query Language) is the standard language for managing and manipulating relational databases."},
+  {q:"Which command changes data already in a table?",opts:["UPDATE","CREATE","DROP","GRANT"],ans:0,why:"UPDATE is a DML command that modifies existing data in one or more rows of a table."},
+  {q:"Which command removes specific rows?",opts:["DELETE","ALTER","COMMIT","SELECT"],ans:0,why:"DELETE is a DML command that removes specific rows from a table based on a WHERE condition."},
+  {q:"A candidate key is:",opts:["A key that cannot identify rows","A possible key that can uniquely identify rows","A key used only in joins","A key with duplicate values"],ans:1,why:"A candidate key is any minimal set of attributes that can uniquely identify every row in a table."},
+  {q:"A composite key is:",opts:["One attribute only","Two or more attributes combined","A foreign key only","A hidden key"],ans:1,why:"A composite key uses two or more columns together to uniquely identify a record when no single column suffices."},
+  {q:"Which of these is a database application?",opts:["MySQL","Microsoft Access","XAMPP","All of the above"],ans:3,why:"MySQL, Microsoft Access, and XAMPP all involve database functionality — they are all database-related applications."},
+  {q:"The client-server model means:",opts:["One computer stores data, another requests it","Only one computer exists","Data is never shared","There is no database"],ans:0,why:"In the client-server model, a server stores and manages data while clients send requests to retrieve or modify it."},
+  {q:"A table row is also called a:",opts:["Attribute","Tuple","Domain","Schema"],ans:1,why:"A row in a relational database table is formally called a tuple — it represents one complete record."},
+];
+
+const structural=[
+  {q:"Define a database.",ans:"A database is an organized collection of related data stored electronically so it can be easily accessed, managed, and updated."},
+  {q:"What is DBMS?",ans:"A DBMS is software that helps users create, store, retrieve, modify, and manage data in a database."},
+  {q:"Mention four advantages of DBMS.",ans:"Reduced data redundancy, improved data security, better data sharing, and easier data access."},
+  {q:"State four disadvantages of DBMS.",ans:"High cost, complexity, need for skilled staff, and possible security risks if poorly managed."},
+  {q:"Define an entity.",ans:"An entity is a real-world object, person, place, event, or concept that can be stored in a database."},
+  {q:"Differentiate between strong and weak entities.",ans:"A strong entity exists independently and has its own primary key, while a weak entity depends on a strong entity for identification."},
+  {q:"What is an attribute?",ans:"An attribute is a property or characteristic of an entity. For example, Name and Age are attributes of Student."},
+  {q:"Define a relationship in database design.",ans:"A relationship is an association between two or more entities in a database."},
+  {q:"What is cardinality?",ans:"Cardinality describes how many instances of one entity can be related to instances of another entity, such as one-to-one or one-to-many."},
+  {q:"Define primary key.",ans:"A primary key is a field or combination of fields that uniquely identifies each record in a table."},
+  {q:"Define foreign key.",ans:"A foreign key is a field in one table that references the primary key of another table."},
+  {q:"What is a candidate key?",ans:"A candidate key is any field or set of fields that can uniquely identify a record."},
+  {q:"What is a super key?",ans:"A super key is any set of attributes that can uniquely identify a record, even if extra attributes are included."},
+  {q:"What is an alternate key?",ans:"An alternate key is a candidate key that was not selected as the primary key."},
+  {q:"What is a composite key?",ans:"A composite key is a primary key made up of two or more attributes."},
+  {q:"What is a surrogate key?",ans:"A surrogate key is an artificial system-generated key used to uniquely identify records."},
+  {q:"Define SQL.",ans:"SQL stands for Structured Query Language. It is used to communicate with relational databases."},
+  {q:"State the five main categories of SQL commands.",ans:"DDL, DML, DQL, DCL, and TCL."},
+  {q:"What is DDL?",ans:"DDL means Data Definition Language. It is used to define and modify database structures."},
+  {q:"Give four DDL commands.",ans:"CREATE, ALTER, DROP, and TRUNCATE."},
+  {q:"What is DML?",ans:"DML means Data Manipulation Language. It is used to insert, update, and delete data."},
+  {q:"Give three DML commands.",ans:"INSERT, UPDATE, and DELETE."},
+  {q:"What is DQL?",ans:"DQL means Data Query Language. It is used to retrieve data from tables."},
+  {q:"Which SQL command belongs to DQL?",ans:"SELECT."},
+  {q:"What is DCL?",ans:"DCL means Data Control Language. It is used to control database access and permissions."},
+  {q:"Give two DCL commands.",ans:"GRANT and REVOKE."},
+  {q:"What is TCL?",ans:"TCL means Transaction Control Language. It is used to manage database transactions."},
+  {q:"Give three TCL commands.",ans:"COMMIT, ROLLBACK, and SAVEPOINT."},
+  {q:"What is normalization?",ans:"Normalization is the process of organizing data to reduce redundancy and improve integrity."},
+  {q:"What is 1NF?",ans:"First Normal Form requires that all attributes contain atomic values and there are no repeating groups."},
+  {q:"What is 2NF?",ans:"Second Normal Form removes partial dependency and ensures every non-key attribute depends on the whole primary key."},
+  {q:"What is 3NF?",ans:"Third Normal Form removes transitive dependency so non-key attributes depend only on the primary key."},
+  {q:"What is an ER diagram?",ans:"An ER diagram is a visual representation of entities, attributes, and relationships in a database."},
+  {q:"Mention six entities in a banking system.",ans:"Customer, Account, Branch, Employee, Transaction, and Loan."},
+  {q:"Give one relationship in a banking system.",ans:"A customer owns one or more accounts."},
+  {q:"What is the purpose of indexing?",ans:"Indexing improves the speed of data retrieval from a table."},
+  {q:"What is a view?",ans:"A view is a virtual table created from the result of a SQL query."},
+  {q:"What is the purpose of backup and recovery?",ans:"Backup and recovery protect data from loss and allow restoration after failure."},
+  {q:"What is a transaction?",ans:"A transaction is a sequence of database operations treated as a single logical unit of work."},
+  {q:"State the ACID properties.",ans:"Atomicity, Consistency, Isolation, and Durability."},
+  {q:"Explain atomicity.",ans:"Atomicity means all operations in a transaction must complete successfully, or none at all."},
+  {q:"Explain consistency.",ans:"Consistency means a transaction brings the database from one valid state to another valid state."},
+  {q:"Explain isolation.",ans:"Isolation means transactions do not interfere with one another while running."},
+  {q:"Explain durability.",ans:"Durability means once a transaction is committed, its changes remain saved permanently."},
+  {q:"What is XAMPP?",ans:"XAMPP is a free cross-platform software package that includes Apache, MySQL/MariaDB, PHP, and Perl for local development."},
+  {q:"What is LAMP?",ans:"LAMP is a software stack that stands for Linux, Apache, MySQL, and PHP."},
+  {q:"What is WAMP?",ans:"WAMP is a software stack for Windows that includes Windows, Apache, MySQL, and PHP."},
+  {q:"What is MAMP?",ans:"MAMP is a software stack for Mac systems that includes macOS, Apache, MySQL, and PHP."},
+  {q:"Differentiate XAMPP from WAMP.",ans:"XAMPP is cross-platform and works on multiple operating systems, while WAMP is designed mainly for Windows."},
+  {q:"Why is MySQL Workbench used?",ans:"MySQL Workbench is used to design, model, manage, and administer MySQL databases visually."},
+];
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let currentQ = 0;
+let score = 0;
+let wrong = 0;
+let quoteCounter = 0;
+const TOTAL = 100;
+
+// answers[i] = null (unanswered)
+// MCQ:        { type:'mcq',        chosen:number, correct:number, isCorrect:bool, why:string }
+// Structural: { type:'structural', written:string, modelAns:string, isCorrect:bool|null }
+let answers = new Array(TOTAL).fill(null);
+
+// ═══════════════════════════════════════════════════════════
+// START / RESTART
+// ═══════════════════════════════════════════════════════════
+function startQuiz(){
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('quizArea').style.display    = 'block';
+  document.getElementById('navRow').style.display      = 'flex';
+  currentQ = 0; score = 0; wrong = 0;
+  answers = new Array(TOTAL).fill(null);
+  loadQuestion();
+}
+
+function restartQuiz(){
+  document.getElementById('finalScreen').style.display = 'none';
+  document.getElementById('quizArea').style.display    = 'block';
+  document.getElementById('navRow').style.display      = 'flex';
+  currentQ = 0; score = 0; wrong = 0;
+  answers = new Array(TOTAL).fill(null);
+  document.getElementById('liveScore').textContent = '0';
+  document.getElementById('liveWrong').textContent = '0';
+  loadQuestion();
+}
+
+// ═══════════════════════════════════════════════════════════
+// LOAD QUESTION
+// ═══════════════════════════════════════════════════════════
+function loadQuestion(){
+  updateProgress();
+  updateNav();
+
+  const container = document.getElementById('questionContainer');
+  const saved     = answers[currentQ];
+
+  // Section header
+  document.getElementById('sectionAHeader').style.display = currentQ <  50 ? 'block' : 'none';
+  document.getElementById('sectionBHeader').style.display = currentQ >= 50 ? 'block' : 'none';
+
+  if(currentQ < 50){
+    const data = mcq[currentQ];
+    if(saved){ renderMCQReview(container, data, currentQ, saved); }
+    else      { renderMCQ(container, data, currentQ); }
+  } else {
+    const data = structural[currentQ - 50];
+    if(saved){ renderStructuralReview(container, data, currentQ, saved); }
+    else      { renderStructural(container, data, currentQ); }
+  }
+
+  quoteCounter++;
+  if(quoteCounter % 8 === 0) showToast();
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER — MCQ (fresh)
+// ═══════════════════════════════════════════════════════════
+function renderMCQ(container, data, idx){
+  container.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'question-card active';
+  const letters = ['A','B','C','D'];
+
+  card.innerHTML = `
+    <div class="q-number">Section A · Question ${idx+1} of 50</div>
+    <div class="q-text">${data.q}</div>
+    <ul class="options-list" id="optList">
+      ${data.opts.map((o,i)=>`
+        <li class="option-item" data-idx="${i}">
+          <input type="checkbox"/>
+          <span class="option-letter">${letters[i]}</span>
+          <span class="option-text">${o}</span>
+        </li>`).join('')}
+    </ul>`;
+  container.appendChild(card);
+
+  card.querySelectorAll('.option-item').forEach(item=>{
+    item.addEventListener('click', function(){
+      checkMCQ(this, parseInt(this.dataset.idx), data.ans, data.why, data);
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER — MCQ (review / already answered)
+// ═══════════════════════════════════════════════════════════
+function renderMCQReview(container, data, idx, saved){
+  container.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'question-card active';
+  const letters = ['A','B','C','D'];
+
+  const badgeHtml = saved.isCorrect
+    ? `<span class="review-badge correct">✓ Correct</span>`
+    : `<span class="review-badge wrong">✗ Incorrect</span>`;
+
+  card.innerHTML = `
+    <div class="q-number">Section A · Question ${idx+1} of 50</div>
+    ${badgeHtml}
+    <div class="q-text">${data.q}</div>
+    <ul class="options-list">
+      ${data.opts.map((o,i)=>{
+        let cls = '';
+        if(i === saved.correct) cls = 'review-correct';
+        else if(i === saved.chosen && !saved.isCorrect) cls = 'review-wrong';
+        return `
+          <li class="option-item disabled ${cls}" data-idx="${i}">
+            <input type="checkbox" ${i===saved.chosen?'checked':''}/>
+            <span class="option-letter">${letters[i]}</span>
+            <span class="option-text">${o}</span>
+          </li>`;
+      }).join('')}
+    </ul>
+    <div class="review-explanation">
+      <strong>Explanation</strong>
+      ${saved.why}
+    </div>`;
+  container.appendChild(card);
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER — Structural (fresh)
+// ═══════════════════════════════════════════════════════════
+function renderStructural(container, data, idx){
+  container.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'question-card active';
+  card.innerHTML = `
+    <div class="q-number">Section B · Question ${idx-49} of 50</div>
+    <div class="q-text">${data.q}</div>
+    <div class="structural-area">
+      <textarea id="structAnswer" placeholder="Write your answer here…"></textarea>
+      <button class="submit-btn" id="structSubmit">Submit Answer →</button>
+    </div>`;
+  container.appendChild(card);
+
+  document.getElementById('structSubmit').addEventListener('click', function(){
+    const written = document.getElementById('structAnswer').value.trim();
+    checkStructural(data.ans, written);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER — Structural (review / already answered)
+// ═══════════════════════════════════════════════════════════
+function renderStructuralReview(container, data, idx, saved){
+  container.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'question-card active';
+
+  const badgeHtml = saved.isCorrect
+    ? `<span class="review-badge correct">✓ You got it right</span>`
+    : `<span class="review-badge wrong">✗ You got it wrong</span>`;
+
+  card.innerHTML = `
+    <div class="q-number">Section B · Question ${idx-49} of 50</div>
+    ${badgeHtml}
+    <div class="q-text">${data.q}</div>
+    <div class="review-explanation" style="margin-bottom:12px">
+      <strong>Your Answer</strong>
+      <div style="color:var(--text);white-space:pre-wrap">${saved.written || '<em style="color:var(--text-muted)">No answer written</em>'}</div>
+    </div>
+    <div class="review-explanation">
+      <strong>Model Answer</strong>
+      ${saved.modelAns}
+    </div>`;
+  container.appendChild(card);
+}
+
+// ═══════════════════════════════════════════════════════════
+// MCQ CHECK
+// ═══════════════════════════════════════════════════════════
+function checkMCQ(el, chosen, correct, why, data){
+  // Disable all options immediately
+  document.querySelectorAll('.option-item').forEach(o => o.classList.add('disabled'));
+
+  const isCorrect = (chosen === correct);
+  if(isCorrect){ score++; document.getElementById('liveScore').textContent = score; }
+  else          { wrong++;  document.getElementById('liveWrong').textContent  = wrong; }
+
+  // Save answer
+  answers[currentQ] = { type:'mcq', chosen, correct, isCorrect, why };
+
+  // Highlight in current render
+  const letters = ['A','B','C','D'];
+  const correctOpt = document.querySelector(`.option-item[data-idx="${correct}"]`);
+  el.style.borderColor  = isCorrect ? 'var(--green)' : 'var(--red)';
+  el.style.background   = isCorrect ? 'rgba(74,222,128,0.1)' : 'rgba(248,113,113,0.1)';
+  if(!isCorrect){
+    correctOpt.style.borderColor = 'var(--green)';
+    correctOpt.style.background  = 'rgba(74,222,128,0.1)';
+  }
+
+  const answerText = isCorrect
+    ? `<strong>Why You're Correct:</strong>${why}`
+    : `<strong>Correct Answer — ${letters[correct]}:</strong>${data.opts[correct]}<br/><br/><strong>Explanation:</strong>${why}`;
+
+  showPopup(isCorrect, answerText, false);
+}
+
+// ═══════════════════════════════════════════════════════════
+// STRUCTURAL CHECK
+// ═══════════════════════════════════════════════════════════
+function checkStructural(modelAns, written){
+  const btn = document.getElementById('structSubmit');
+  const ta  = document.getElementById('structAnswer');
+  btn.disabled = true;
+  ta.disabled  = true;
+
+  // Temporarily save without self-assessment
+  answers[currentQ] = { type:'structural', written, modelAns, isCorrect: null };
+
+  showPopup(null, modelAns, true, written);
+}
+
+// ═══════════════════════════════════════════════════════════
+// POPUP
+// ═══════════════════════════════════════════════════════════
+function showPopup(isCorrect, answerHTML, isStructural, writtenAns){
+  const overlay = document.getElementById('overlay');
+  const popup   = document.getElementById('popup');
+  const icon    = document.getElementById('popupIcon');
+  const title   = document.getElementById('popupTitle');
+  const body    = document.getElementById('popupBody');
+  const ansBox  = document.getElementById('popupAnswerBox');
+  const selfRow = document.getElementById('selfAssessRow');
+  const nextBtn = document.getElementById('nextBtnPopup');
+
+  popup.className     = 'popup';
+  selfRow.style.display = 'none';
+  nextBtn.style.display = 'none';
+
+  if(isStructural){
+    popup.classList.add('info');
+    icon.textContent  = '📖';
+    title.textContent = 'Model Answer';
+    body.textContent  = 'Compare your response to the model answer, then self-assess:';
+    ansBox.innerHTML  = `<strong>Model Answer</strong>${answerHTML}`;
+    ansBox.style.display = 'block';
+    selfRow.style.display = 'flex';
+
+    document.getElementById('gotItBtn').onclick = ()=>{
+      score++;
+      document.getElementById('liveScore').textContent = score;
+      if(answers[currentQ]) answers[currentQ].isCorrect = true;
+      closePopup();
+    };
+    document.getElementById('missedItBtn').onclick = ()=>{
+      wrong++;
+      document.getElementById('liveWrong').textContent = wrong;
+      if(answers[currentQ]) answers[currentQ].isCorrect = false;
+      closePopup();
+    };
+  } else if(isCorrect){
+    popup.classList.add('correct');
+    icon.textContent  = '🎉';
+    title.textContent = 'Excellent!';
+    body.textContent  = "That's the correct answer.";
+    ansBox.innerHTML  = answerHTML;
+    ansBox.style.display = 'block';
+    nextBtn.style.display = 'block';
+    nextBtn.textContent   = currentQ < TOTAL-1 ? 'Continue →' : 'See Results →';
+    nextBtn.onclick = closePopup;
+  } else {
+    popup.classList.add('incorrect');
+    icon.textContent  = '💡';
+    title.textContent = 'Not Quite!';
+    body.textContent  = "Here's what you should know:";
+    ansBox.innerHTML  = answerHTML;
+    ansBox.style.display = 'block';
+    nextBtn.style.display = 'block';
+    nextBtn.textContent   = currentQ < TOTAL-1 ? 'Continue →' : 'See Results →';
+    nextBtn.onclick = closePopup;
+  }
+
+  overlay.classList.add('show');
+}
+
+function closePopup(){
+  document.getElementById('overlay').classList.remove('show');
+  // Re-render current question in review mode (shows highlighted answer)
+  // then update nav — user uses ← / → to move
+  loadQuestion();
+}
+
+// ═══════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function goBack(){
+  if(currentQ > 0){ currentQ--; loadQuestion(); }
+}
+
+function goNext(){
+  if(currentQ < TOTAL - 1){
+    currentQ++;
+    loadQuestion();
+  } else {
+    // Already on last question — go to results
+    showFinalScore();
+  }
+}
+
+function updateNav(){
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const navInfo = document.getElementById('navInfo');
+
+  // Previous: always available unless on Q1
+  prevBtn.disabled = (currentQ === 0);
+
+  // Next: available if current question has already been answered
+  const answered  = answers[currentQ] !== null;
+  const isLast    = (currentQ === TOTAL - 1);
+
+  if(isLast && answered){
+    nextBtn.disabled    = false;
+    nextBtn.textContent = 'Finish →';
+    nextBtn.className   = 'nav-btn next-active';
+    nextBtn.onclick     = showFinalScore;
+  } else if(answered){
+    nextBtn.disabled    = false;
+    nextBtn.className   = 'nav-btn next-active';
+    nextBtn.textContent = 'Next →';
+    nextBtn.onclick     = goNext;
+  } else {
+    nextBtn.disabled    = true;
+    nextBtn.className   = 'nav-btn';
+    nextBtn.textContent = 'Next →';
+    nextBtn.onclick     = goNext;
+  }
+
+  const answeredCount = answers.filter(a=>a!==null).length;
+  navInfo.textContent = `${answeredCount} / ${TOTAL} answered`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// PROGRESS
+// ═══════════════════════════════════════════════════════════
+function updateProgress(){
+  const answeredCount = answers.filter(a=>a!==null).length;
+  const pct = Math.round((answeredCount / TOTAL) * 100);
+  document.getElementById('progressFill').style.width  = pct + '%';
+  document.getElementById('progressPct').textContent   = pct + '%';
+  document.getElementById('progressLabel').textContent = `Question ${currentQ+1} of ${TOTAL}`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// FINAL SCORE
+// ═══════════════════════════════════════════════════════════
+function showFinalScore(){
+  document.getElementById('quizArea').style.display   = 'none';
+  document.getElementById('navRow').style.display     = 'none';
+  const fs = document.getElementById('finalScreen');
+  fs.style.display = 'block';
+  const pct = Math.round((score / TOTAL) * 100);
+  document.getElementById('finalPct').textContent     = pct + '%';
+  document.getElementById('bdCorrect').textContent    = score;
+  document.getElementById('bdWrong').textContent      = wrong;
+
+  let title, subtitle;
+  if(pct >= 90){ title = 'Outstanding! 🏆'; subtitle = 'You have mastered Database Systems. Truly exceptional work!'; }
+  else if(pct >= 75){ title = 'Great Work! 🎯'; subtitle = 'Solid performance — you have a strong grasp of the material!'; }
+  else if(pct >= 60){ title = 'Good Effort! 📚'; subtitle = 'A decent result. Review the missed topics and try again!'; }
+  else if(pct >= 40){ title = 'Keep Studying! 💪'; subtitle = 'You have the foundation — more practice will get you there!'; }
+  else { title = "Don't Give Up! 🌱"; subtitle = 'Every expert was once a beginner. Review and try again!'; }
+
+  document.getElementById('finalTitle').textContent    = title;
+  document.getElementById('finalSubtitle').textContent = subtitle;
+
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('progressPct').textContent  = '100%';
+
+  showToast();
+}
+</script>
+</body>
+</html>
